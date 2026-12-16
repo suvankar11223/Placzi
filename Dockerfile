@@ -1,5 +1,5 @@
 # Stage 1: Build Frontend
-FROM node:20-alpine AS frontend-builder
+FROM public.ecr.aws/docker/library/node:20-alpine AS frontend-builder
 
 WORKDIR /app/Frontend
 COPY Frontend/package*.json ./
@@ -13,7 +13,7 @@ ENV VITE_BASE_URL=${VITE_BASE_URL}
 RUN npm run build
 
 # Stage 2: Production Backend + Static Frontend
-FROM node:20-slim AS runner
+FROM public.ecr.aws/docker/library/node:20-slim AS runner
 
 WORKDIR /app
 ENV NODE_ENV=production

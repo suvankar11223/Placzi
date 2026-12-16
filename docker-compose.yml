@@ -1,6 +1,6 @@
 services:
   mongodb:
-    image: mongo:7
+    image: public.ecr.aws/docker/library/mongo:7
     container_name: placzi-mongodb
     restart: unless-stopped
     ports:
