@@ -72,7 +72,7 @@ const Dashboard = () => {
   return (
     <div className="p-10 md:px-20 lg:px-32 animate-in fade-in duration-500">
       <h2 className="font-bold text-3xl">My Resume</h2>
-      <p className="text-gray-500">Welcome back, {userData?.firstName || 'User'}</p>
+      <p className="text-gray-500">Welcome back, {userData?.fullName || userData?.firstName || 'User'}</p>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 mt-10">
         <AddResume onResumeCreated={handleResumeCreated} />

@@ -25,7 +25,7 @@ function Header({user}) {
     try {
       const response = await logoutUser();
       if (response.statusCode == 200) {
-        dispatch(addUserData(""));
+        dispatch(addUserData(null));
         navigate("/");
       }
     } catch (error) {

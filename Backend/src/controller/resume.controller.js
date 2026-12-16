@@ -5,6 +5,9 @@ import mongoose from "mongoose";
 import { pipeline } from "@xenova/transformers";
 import { AIChatSession } from "../utils/aiService.js";
 
+const isResumeOwner = (resume, user) =>
+  Boolean(user && resume?.user && resume.user.toString() === user._id.toString());
+
 const start = async (req, res) => {
   return res
     .status(200)
@@ -80,6 +83,12 @@ const getALLResume = async (req, res) => {
 };
 
 const getResume = async (req, res) => {
+  if (!req.user) {
+    return res
+      .status(401)
+      .json(new ApiError(401, "Authentication required."));
+  }
+
   try {
     const { id } = req.query;
 
@@ -95,7 +104,7 @@ const getResume = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(
@@ -214,7 +223,7 @@ const matchATS = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -290,7 +299,7 @@ const skillGapAnalysis = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -328,7 +337,7 @@ const resumeHeatmap = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -362,7 +371,7 @@ const getATSMatcher = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -393,7 +402,7 @@ const getSkillGapAnalysis = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -424,7 +433,7 @@ const getResumeHeatmap = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -471,7 +480,7 @@ const ragTailoring = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -505,7 +514,7 @@ const getRAGTailoring = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -541,7 +550,7 @@ const quantificationEngine = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -575,7 +584,7 @@ const getQuantificationEngine = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -610,7 +619,7 @@ const careerPathPrediction = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (!req.user || resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -644,7 +653,7 @@ const getCareerPathPrediction = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -679,7 +688,7 @@ const integrityGuardian = async (req, res) => {
     }
 
     // Check if the resume belongs to the current user
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));
@@ -713,7 +722,7 @@ const getIntegrityGuardian = async (req, res) => {
       return res.status(404).json(new ApiError(404, "Resume not found."));
     }
 
-    if (resume.user.toString() !== req.user._id.toString()) {
+    if (!isResumeOwner(resume, req.user)) {
       return res
         .status(403)
         .json(new ApiError(403, "You are not authorized to access this resume."));

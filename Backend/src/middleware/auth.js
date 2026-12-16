@@ -1,10 +1,10 @@
 import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
-import { ApiResponse } from "../utils/ApiResponse.js";
 import { ApiError } from "../utils/ApiError.js";
+import { getJwtSecret } from "../utils/jwt.js";
 
 const isUserAvailable = async (req, res, next) => {
-  let { token } = req.cookies;
+  const { token } = req.cookies || {};
 
   if (!token) {
     req.user = null;
@@ -12,8 +12,8 @@ const isUserAvailable = async (req, res, next) => {
   }
 
   try {
-    const decodedToken = await jwt.verify(token, process.env.JWT_SECRET_KEY);
-    const user = await User.findById(decodedToken.id);
+    const decodedToken = jwt.verify(token, getJwtSecret());
+    const user = await User.findById(decodedToken.id).select("-password");
 
     if (!user) {
       req.user = null;
@@ -21,12 +21,18 @@ const isUserAvailable = async (req, res, next) => {
     }
 
     req.user = user;
-    next();
+    return next();
   } catch (err) {
-    console.error("Error verifying token:", err);
     req.user = null;
-    next();
+    return next();
   }
 };
 
-export { isUserAvailable };
+const requireAuth = (req, res, next) => {
+  if (!req.user) {
+    return res.status(401).json(new ApiError(401, "Authentication required."));
+  }
+  return next();
+};
+
+export { isUserAvailable, requireAuth };

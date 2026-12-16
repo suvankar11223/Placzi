@@ -1,36 +1,25 @@
-# Node.js dependencies
-/node_modules
+# Dependencies
+**/node_modules
+node_modules
 
-# Build files
-/build
-/dist
+# Build outputs
+**/dist
+**/build
+Backend/public
 
-# Environment variables
-.env
+# Environment & secrets
+**/.env
+**/.env.*
+!**/.env.example
 
-# Logs
-/logs
+# Logs & caches
+logs
+*.log
+npm-debug.log*
+.cache
 
-# Cache
-/.cache
-
-# Dependency lock files
-/yarn.lock
-/package-lock.json
-
-# Editor files
-.vscode
+# OS & editor files
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
 .idea
-
-# Strapi specific files
-/api/*/node_modules
-/api/*/build
-/api/*/dist
-/api/*/logs
-/api/*/yarn.lock
-/api/*/package-lock.json
-/api/*/.env
-
-# React specific files
-/public/build
-/public/.env

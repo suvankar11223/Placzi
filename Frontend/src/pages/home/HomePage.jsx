@@ -23,10 +23,10 @@ function HomePage() {
     const fetchResponse = async () => {
       try {
         const response = await startUser();
-        if (response.statusCode == 200) {
+        if (response?.statusCode === 200 && response?.data) {
           dispatch(addUserData(response.data));
         } else {
-          dispatch(addUserData(""));
+          dispatch(addUserData(null));
         }
       } catch (error) {
         console.log(

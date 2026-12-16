@@ -1,20 +1,17 @@
-# Use the same Node.js version as your local machine
-FROM node:20-bullseye
+FROM node:20-slim
 
-# Set working directory
 WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=5001
 
-# Copy only package.json and package-lock.json first (for better caching)
 COPY package*.json ./
+RUN npm ci --omit=dev
 
-# Install dependencies
-RUN npm install
+COPY src ./src
 
-# Now copy the rest of the application files
-COPY . .
-
-# Expose port
 EXPOSE 5001
 
-# Start the server
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 5001) + '/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+
 CMD ["node", "src/index.js"]

@@ -1,5 +1,4 @@
 import { Router } from "express";
-import Resume from "../models/resume.model.js";
 import {
   start,
   createResume,
@@ -22,35 +21,31 @@ import {
   getCareerPathPrediction,
   integrityGuardian,
   getIntegrityGuardian,
-  processRAGTailoring,
-  processQuantificationEngine,
-  processCareerPathPrediction,
-  processIntegrityGuardian
 } from "../controller/resume.controller.js";
-import { isUserAvailable } from "../middleware/auth.js";
+import { isUserAvailable, requireAuth } from "../middleware/auth.js";
 
 const router = Router();
 
 router.get("/", start);
-router.post("/createResume", isUserAvailable, createResume);
-router.get("/getAllResume", isUserAvailable, getALLResume);
-router.get("/getResume", isUserAvailable, getResume);
-router.put("/updateResume", isUserAvailable, updateResume);
-router.delete("/removeResume", isUserAvailable, removeResume);
-router.post("/match-ats", isUserAvailable, matchATS);
-router.get("/get-ats-matcher", isUserAvailable, getATSMatcher);
-router.post("/skill-gap-analysis", isUserAvailable, skillGapAnalysis);
-router.post("/resume-heatmap", isUserAvailable, resumeHeatmap);
-router.get("/get-skill-gap-analysis", isUserAvailable, getSkillGapAnalysis);
-router.get("/get-resume-heatmap", isUserAvailable, getResumeHeatmap);
+router.post("/createResume", isUserAvailable, requireAuth, createResume);
+router.get("/getAllResume", isUserAvailable, requireAuth, getALLResume);
+router.get("/getResume", isUserAvailable, requireAuth, getResume);
+router.put("/updateResume", isUserAvailable, requireAuth, updateResume);
+router.delete("/removeResume", isUserAvailable, requireAuth, removeResume);
+router.post("/match-ats", isUserAvailable, requireAuth, matchATS);
+router.get("/get-ats-matcher", isUserAvailable, requireAuth, getATSMatcher);
+router.post("/skill-gap-analysis", isUserAvailable, requireAuth, skillGapAnalysis);
+router.post("/resume-heatmap", isUserAvailable, requireAuth, resumeHeatmap);
+router.get("/get-skill-gap-analysis", isUserAvailable, requireAuth, getSkillGapAnalysis);
+router.get("/get-resume-heatmap", isUserAvailable, requireAuth, getResumeHeatmap);
 // Advanced AI Features
-router.post("/rag-tailoring", isUserAvailable, ragTailoring);
-router.get("/get-rag-tailoring", isUserAvailable, getRAGTailoring);
-router.post("/quantification-engine", isUserAvailable, quantificationEngine);
-router.get("/get-quantification-engine", isUserAvailable, getQuantificationEngine);
-router.post("/career-path-prediction", isUserAvailable, careerPathPrediction);
-router.get("/get-career-path-prediction", isUserAvailable, getCareerPathPrediction);
-router.post("/integrity-guardian", isUserAvailable, integrityGuardian);
-router.get("/get-integrity-guardian", isUserAvailable, getIntegrityGuardian);
+router.post("/rag-tailoring", isUserAvailable, requireAuth, ragTailoring);
+router.get("/get-rag-tailoring", isUserAvailable, requireAuth, getRAGTailoring);
+router.post("/quantification-engine", isUserAvailable, requireAuth, quantificationEngine);
+router.get("/get-quantification-engine", isUserAvailable, requireAuth, getQuantificationEngine);
+router.post("/career-path-prediction", isUserAvailable, requireAuth, careerPathPrediction);
+router.get("/get-career-path-prediction", isUserAvailable, requireAuth, getCareerPathPrediction);
+router.post("/integrity-guardian", isUserAvailable, requireAuth, integrityGuardian);
+router.get("/get-integrity-guardian", isUserAvailable, requireAuth, getIntegrityGuardian);
 
 export default router;

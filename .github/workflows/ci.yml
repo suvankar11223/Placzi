@@ -1,0 +1,223 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
+  workflow_call:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend Lint, Test & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: Frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm run test
+
+      - name: Build production bundle
+        env:
+          VITE_APP_URL: ${{ vars.VITE_APP_URL || '' }}
+          VITE_BASE_URL: ${{ vars.VITE_BASE_URL || '' }}
+        run: npm run build
+
+      - name: Verify bundle does not hardcode localhost API URL
+        if: ${{ vars.VITE_APP_URL == '' }}
+        run: |
+          if grep -rn "localhost:5001" dist/assets/*.js; then
+            echo "ERROR: Built frontend assets still reference localhost:5001"
+            exit 1
+          fi
+
+      - name: Upload frontend build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: Frontend/dist
+          retention-days: 7
+
+  backend:
+    name: Backend Syntax & Integration Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: Backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run syntax check
+        run: npm run lint
+
+      - name: Run API & MongoDB integration tests
+        env:
+          MONGODB_URI: mongodb://127.0.0.1:27017/placzi_ci
+          RUN_DB_TESTS: "true"
+          JWT_SECRET_KEY: ci-test-jwt-secret
+          JWT_SECRET_EXPIRES_IN: 1d
+          NODE_ENV: test
+          ALLOWED_SITE: http://127.0.0.1:5001,http://localhost:5173
+        run: npm test
+
+  fullstack-smoke:
+    name: Full-Stack E2E Smoke Verification
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand(\"ping\")'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+          cache-dependency-path: Backend/package-lock.json
+
+      - name: Download built frontend
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: Frontend/dist
+
+      - name: Install backend dependencies
+        working-directory: Backend
+        run: npm ci
+
+      - name: Start full-stack server and verify auth flow
+        env:
+          PORT: "5001"
+          NODE_ENV: production
+          MONGODB_URI: mongodb://127.0.0.1:27017/placzi_smoke
+          JWT_SECRET_KEY: smoke-test-secret-key
+          JWT_SECRET_EXPIRES_IN: 1d
+          ALLOWED_SITE: http://127.0.0.1:5001
+        run: |
+          node Backend/src/index.js > /tmp/server.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:5001/api/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          node -e '
+            (async () => {
+              const base = "http://127.0.0.1:5001";
+              const htmlRes = await fetch(base + "/");
+              if (htmlRes.status !== 200) throw new Error("Frontend index failed: " + htmlRes.status);
+              const html = await htmlRes.text();
+              if (!html.includes("<div id=\"root\">")) throw new Error("Unexpected HTML response");
+
+              const health = await (await fetch(base + "/api/health")).json();
+              if (!health.dbConnected) throw new Error("DB not connected");
+
+              const email = `smoke-${Date.now()}@example.com`;
+              const reg = await fetch(base + "/api/users/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ fullName: "Smoke User", email, password: "Password123!" })
+              });
+              if (reg.status !== 201) throw new Error("Register failed: " + reg.status);
+
+              const login = await fetch(base + "/api/users/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password: "Password123!" })
+              });
+              if (login.status !== 200) throw new Error("Login failed: " + login.status);
+
+              const cookie = login.headers.get("set-cookie").split(";")[0];
+              const me = await (await fetch(base + "/api/users/", { headers: { Cookie: cookie } })).json();
+              if (!me.data || me.data.email !== email) throw new Error("Auth session verification failed");
+
+              console.log("Full-stack smoke verification passed!");
+            })().catch((err) => { console.error(err); process.exit(1); });
+          ' || (cat /tmp/server.log && exit 1)
+
+  docker:
+    name: Docker Image Build Check
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build production Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: placzi:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

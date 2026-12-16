@@ -1,16 +1,11 @@
-import { exec } from "child_process";
+import { AIChatSession } from "../../utils/aiService.js";
 
 export default async function rewrite({ text, targetRole }) {
-  return new Promise((resolve) => {
-    exec(
-      `ollama run llama3 "Rewrite this for ${targetRole}: ${text}"`,
-      (err, stdout) => {
-        resolve({
-          type: "rewrite",
-          before: text,
-          after: stdout.trim(),
-        });
-      }
-    );
-  });
+  const prompt = `Rewrite this resume bullet for a ${targetRole || "relevant"} role so it is concise, metric-driven, and ATS-friendly:\n\n${text}`;
+  const result = await AIChatSession.sendMessage(prompt);
+  return {
+    type: "rewrite",
+    before: text,
+    after: result.response.text().trim(),
+  };
 }

@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: placzi-fullstack
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "5001"
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET_EXPIRES_IN
+        value: 1d
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: ALLOWED_SITE
+        sync: false

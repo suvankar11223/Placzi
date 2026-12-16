@@ -1,24 +1,32 @@
-version: "3.8"
-
 services:
   backend:
     build: .
     container_name: ai-resume-builder-backend
+    restart: unless-stopped
     ports:
       - "5001:5001"
     env_file:
       - .env
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/placzi
     depends_on:
-      - mongodb
-    command: ["node", "src/index.js"]
+      mongodb:
+        condition: service_healthy
 
   mongodb:
-    image: mongo:latest
+    image: mongo:7
     container_name: ai-resume-builder-db
+    restart: unless-stopped
     ports:
       - "27017:27017"
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
 volumes:
   mongo_data:

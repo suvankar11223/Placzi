@@ -5,7 +5,7 @@ import ChatMessage from "./ChatMessage";
 import ChatInput from "@/components/ai/ChatInput";
 import TypingDots from "@/components/ui/TypingDots";
 import { getAllResumeData } from "@/Services/resumeAPI";
-import { VITE_APP_URL } from "@/config/config";
+import { API_BASE_URL } from "@/config/config";
 import "./chat.css";
 
 export default function ChatPage() {
@@ -48,7 +48,7 @@ export default function ChatPage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${VITE_APP_URL}/api/ai/chat`, {
+      const res = await fetch(`${API_BASE_URL}/ai/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",

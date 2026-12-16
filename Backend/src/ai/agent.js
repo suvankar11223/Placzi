@@ -1,7 +1,5 @@
-import Groq from "groq-sdk";
 import { tools } from "./tools/index.js";
-
-const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
+import { createChatCompletionWithFallback } from "../utils/aiService.js";
 
 const SYSTEM_PROMPT = `
 You are an Elite AI Resume Strategist.
@@ -26,15 +24,19 @@ RESPONSE FORMAT:
 
 export async function runAgent({ message, resume }) {
   try {
-    const completion = await groq.chat.completions.create({
-      model: "llama-3.1-70b-versatile", // Versatile models are often better for JSON logic
-      messages: [
+    const completion = await createChatCompletionWithFallback(
+      [
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: `Resume Context: ${JSON.stringify(resume)}\n\nUser Message: ${message}` },
+        {
+          role: "user",
+          content: `Resume Context: ${JSON.stringify(resume)}\n\nUser Message: ${message}`,
+        },
       ],
-      response_format: { type: "json_object" }, // Forces the model to provide JSON
-      temperature: 0.1, // Lower temperature ensures more consistent tool selection
-    });
+      {
+        response_format: { type: "json_object" },
+        temperature: 0.1,
+      }
+    );
 
     const content = completion.choices[0].message.content;
     const decision = JSON.parse(content);
@@ -45,7 +47,6 @@ export async function runAgent({ message, resume }) {
       throw new Error("The AI strategist selected an unavailable tool.");
     }
 
-    // Pass the resume context along with the AI-generated arguments
     const result = await tool({ ...decision.args, resumeContext: resume });
 
     return {
@@ -56,7 +57,7 @@ export async function runAgent({ message, resume }) {
     console.error("Agent Execution Error:", error);
     return {
       error: "The AI strategist encountered an issue processing your request.",
-      details: error.message
+      details: error.message,
     };
   }
 }

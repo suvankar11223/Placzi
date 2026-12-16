@@ -1,78 +1,84 @@
 # Placzi: Elite AI Resume Architect
 
-Placzi is not just a resume builder; it's an AI-driven career strategist. By integrating Llama-3 (via Groq) and Gemini, it analyzes job descriptions and transforms your work history into an ATS-crushing document in seconds.
+Placzi is an AI-driven resume builder and career strategist powered by React, Express, MongoDB, Llama-3 (via Groq), and Transformers.js embeddings.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Visit-blue)](https://your-live-demo-link) • [![Report Bug](https://img.shields.io/badge/Report%20Bug-Issue-red)](https://github.com/suvankar11223/Placzi/issues) • [![Request Feature](https://img.shields.io/badge/Request%20Feature-Issue-green)](https://github.com/suvankar11223/Placzi/issues)
+## Architecture Overview
 
-## 💎 Premium Features
+- **Frontend (`Frontend/`)**: React + Vite + Tailwind CSS + Redux Toolkit.
+  - Defaults to same-origin `/api` requests so production builds work anywhere (Docker, single-server Express, Nginx reverse proxy) without hardcoding `localhost:5001`.
+  - Uses Vite's `/api` proxy in local development (`API_PROXY_TARGET=http://localhost:5001`).
+  - Supports external API origins via `VITE_APP_URL` (trailing slashes normalized automatically).
+- **Backend (`Backend/`)**: Express + Mongoose + JWT Cookie Auth + Groq & Xenova AI services.
+  - Serves `/api/health`, `/api/users/*`, `/api/resumes/*`, `/api/ai/*`.
+  - Automatically serves built static assets from `Backend/public` or `Frontend/dist` when present.
 
-| Feature              | Description                                                                 |
-|----------------------|-----------------------------------------------------------------------------|
-| 🧠 Neural Strategist | An AI Agent that decides whether to rewrite bullets, match ATS requirements, or perform skill gap analysis. |
-| ⚡ Instant Live-Preview | See your resume update in real-time as you type or accept AI suggestions. |
-| 🎨 Dynamic Theming   | Switch between professional templates and customize colors/spacing with a single click. |
-| 🛡️ Secure Vault      | Industry-standard JWT & Bcrypt protection for your personal data and resume history. |
-| 📦 Docker Ready      | One-command deployment for development and production environments. |
+## Quick Start
 
-## 🛠️ Architecture Overview
+### 1. Environment Setup
 
-Placzi uses a decoupled architecture where the Frontend handles the heavy lifting of real-time rendering, and the Backend acts as the orchestrator for AI logic and persistent storage.
+Copy the example environment files if needed:
 
-## ⚙️ Installation
+- `Backend/.env.example` -> `Backend/.env`
+- `Frontend/.env.example` -> `Frontend/.env.local`
 
-### 1️⃣ Clone & Enter
+Key Backend variables (`Backend/.env`):
 
-```bash
-git clone https://github.com/suvankar11223/Placzi.git
-cd Placzi
-```
-
-### 2️⃣ Environment Setup
-
-Create these files to connect the "brain" of the application:
-
-#### 📂 Backend/.env
-
-```
-MONGODB_URI=your_uri
+```env
+MONGODB_URI=mongodb://127.0.0.1:27017/placzi
+PORT=5001
+JWT_SECRET_KEY=your-secret-key
+JWT_SECRET_EXPIRES_IN=1d
+NODE_ENV=Dev
+ALLOWED_SITE=http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://localhost:5001
 GROQ_API_KEY=gsk_your_key
-JWT_SECRET_KEY=your_secret
-ALLOWED_SITE=http://localhost:5173
 ```
 
-#### 📂 Frontend/.env.local
+Key Frontend variables (`Frontend/.env.local`):
 
+```env
+# Leave empty for Vite dev proxy or same-origin full-stack serving
+VITE_APP_URL=
+API_PROXY_TARGET=http://localhost:5001
 ```
-VITE_GEMINI_API_KEY=your_key
-VITE_APP_URL=http://localhost:5001/
-```
 
-## 🚀 Execution Modes
-
-### Option A: The Docker Way (Fastest)
+### 2. Run Locally (Development)
 
 ```bash
-cd Backend
-docker-compose up -d
-cd ../Frontend && npm install && npm run dev
+npm run install:all
+npm run dev
 ```
 
-### Option B: Manual Setup
+Or run each service separately:
 
-#### Frontend:
 ```bash
+cd Backend && npm install && npm run dev
 cd Frontend && npm install && npm run dev
 ```
 
-#### Backend:
+### 3. Run Full-Stack Production Build (Single Server)
+
 ```bash
-cd Backend && npm install && npm run dev
+npm run build
+npm start
 ```
 
-## 🤝 Contributing
+### 4. Run with Docker Compose (MongoDB + Full-Stack App)
 
-1. Fork the Project.
-2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`).
-3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`).
-4. Push to the Branch (`git push origin feature/AmazingFeature`).
-5. Open a Pull Request.
+```bash
+docker compose up --build -d
+```
+
+App and API are then available together at `http://localhost:5001`.
+
+## Testing & CI/CD
+
+Run all checks locally:
+
+```bash
+npm run ci
+```
+
+GitHub Actions workflows in `.github/workflows/`:
+
+- **`ci.yml`**: Runs Frontend ESLint, unit tests, production build (verifying no hardcoded `localhost:5001` leaks into `dist/`), Backend syntax checks, API + live MongoDB integration tests, full-stack E2E smoke verification, and Docker build validation.
+- **`cd.yml`**: Runs CI verification on `main`/`master` pushes or `v*.*.*` tags, publishes the full-stack container image to `ghcr.io`, and optionally triggers `DEPLOY_WEBHOOK_URL`.

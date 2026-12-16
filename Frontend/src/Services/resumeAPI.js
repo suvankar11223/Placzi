@@ -1,22 +1,11 @@
-import axios from "axios";
-import { VITE_APP_URL } from "@/config/config";
-
-const axiosInstance = axios.create({
-  baseURL: VITE_APP_URL + "/api/",
-  headers: {
-    "Content-Type": "application/json",
-  },
-  withCredentials: true,
-});
+import { apiClient as axiosInstance, formatApiError } from "./apiClient";
 
 const getAllResumeData = async () => {
   try {
     const response = await axiosInstance.get("resumes/getAllResume");
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -25,9 +14,7 @@ const deleteThisResume = async (resumeId) => {
     const response = await axiosInstance.delete(`resumes/removeResume?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -36,9 +23,7 @@ const getResumeData = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/getResume?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -47,9 +32,7 @@ const updateThisResume = async (resumeId, data) => {
     const response = await axiosInstance.put(`resumes/updateResume?id=${resumeId}`, data);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -58,9 +41,7 @@ const createNewResume = async (data) => {
     const response = await axiosInstance.post("resumes/createResume", data);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -72,9 +53,7 @@ const matchATS = async (resumeId, jobDescription) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -86,9 +65,7 @@ const runSkillGapAnalysis = async (resumeId, targetRole) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -97,9 +74,7 @@ const getSkillGapAnalysis = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-skill-gap-analysis?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -110,9 +85,7 @@ const runResumeHeatmap = async (resumeId) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -121,9 +94,7 @@ const getResumeHeatmap = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-resume-heatmap?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -135,9 +106,7 @@ const runQuantificationEngine = async (resumeId, bulletPoints) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -146,9 +115,7 @@ const getQuantificationEngine = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-quantification-engine?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -159,9 +126,7 @@ const runCareerPathPrediction = async (resumeId) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -170,9 +135,7 @@ const getCareerPathPrediction = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-career-path-prediction?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -183,9 +146,7 @@ const runIntegrityGuardian = async (resumeId) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -194,9 +155,7 @@ const getIntegrityGuardian = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-integrity-guardian?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -208,9 +167,7 @@ const runRAGTailoring = async (resumeId, jobDescription) => {
     });
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 
@@ -219,9 +176,7 @@ const getRAGTailoring = async (resumeId) => {
     const response = await axiosInstance.get(`resumes/get-rag-tailoring?id=${resumeId}`);
     return response.data;
   } catch (error) {
-    throw new Error(
-      error?.response?.data?.message || error?.message || "Something Went Wrong"
-    );
+    throw new Error(formatApiError(error));
   }
 };
 

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createNewResume } from "@/Services/resumeAPI";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 
 function AddResume() {
   const [isDialogOpen, setOpenDialog] = useState(false);
@@ -19,18 +20,21 @@ function AddResume() {
   const Navigate = useNavigate();
 
   const createResume = async () => {
+    if (!resumetitle.trim()) {
+      toast.error("Please add a title to your resume");
+      return;
+    }
     setLoading(true);
-    if (resumetitle === "")
-      return console.log("Please add a title to your resume");
     const data = {
-      title: resumetitle,
+      title: resumetitle.trim(),
       themeColor: "#000000",
     };
-    console.log(`Creating Resume ${resumetitle}`);
     createNewResume(data)
       .then((res) => {
-        console.log("Prinitng From AddResume Respnse of Create Resume", res);
         Navigate(`/dashboard/edit-resume/${res.data.resume._id}`);
+      })
+      .catch((error) => {
+        toast.error(error?.message || "Failed to create resume");
       })
       .finally(() => {
         setLoading(false);

@@ -1,23 +1,51 @@
-import mongoose from "mongoose";
 import User from "../models/user.model.js";
 import jwt from "jsonwebtoken";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import { ApiError } from "../utils/ApiError.js";
+import { getJwtSecret } from "../utils/jwt.js";
+
+const getCookieOptions = (req, { forClear = false } = {}) => {
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  const isHttps =
+    req.secure ||
+    (typeof forwardedProto === "string" && forwardedProto.split(",")[0].trim() === "https") ||
+    process.env.COOKIE_SECURE === "true";
+
+  const origin = req.headers.origin;
+  const host = req.headers.host;
+  const isCrossOrigin =
+    Boolean(origin && host) && !origin.includes(`://${host}`);
+
+  const options = {
+    httpOnly: true,
+    sameSite: isCrossOrigin && isHttps ? "none" : "lax",
+    secure: Boolean(isHttps),
+    path: "/",
+  };
+
+  if (!forClear) {
+    options.expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  }
+
+  return options;
+};
 
 const start = async (req, res) => {
   if (req.user) {
-    return res.status(200).json(new ApiResponse(200, req.user, "User Found"));
-  } else {
-    return res.status(200).json(new ApiResponse(200, null, "User not authenticated"));
+    const safeUser = {
+      id: req.user._id,
+      fullName: req.user.fullName,
+      email: req.user.email,
+    };
+    return res.status(200).json(new ApiResponse(200, safeUser, "User Found"));
   }
+  return res.status(200).json(new ApiResponse(200, null, "User not authenticated"));
 };
 
 const registerUser = async (req, res) => {
-  console.log("Registration Started");
-  const { fullName, email, password } = req.body;
+  const { fullName, email, password } = req.body || {};
 
-  if (!fullName || !email || !password) {
-    console.log("Registration Failed data insufficeient ");
+  if (!fullName?.trim() || !email?.trim() || !password) {
     return res
       .status(400)
       .json(
@@ -28,24 +56,24 @@ const registerUser = async (req, res) => {
       );
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
+
   try {
-    const existingUser = await User.findOne({ email });
+    const existingUser = await User.findOne({ email: normalizedEmail });
 
     if (existingUser) {
-      console.log("Registration Failed already registered user");
       return res
         .status(409)
         .json(new ApiError(409, "User already registered."));
     }
 
     const newUser = await User.create({
-      fullName,
-      email,
+      fullName: fullName.trim(),
+      email: normalizedEmail,
       password,
     });
 
-    console.log("Registration Successful");
-    res.status(201).json(
+    return res.status(201).json(
       new ApiResponse(
         201,
         {
@@ -59,22 +87,17 @@ const registerUser = async (req, res) => {
       )
     );
   } catch (err) {
-    // Change the error parameter to err
-    console.log("Registration Failed due to server error");
     console.error("Error while creating user:", err);
     return res
       .status(500)
       .json(new ApiError(500, "Internal Server Error.", [], err.stack));
   }
-  // return res.status(200).send("Hello WOrld")
 };
 
 const loginUser = async (req, res) => {
-  console.log("Login Started");
-  const { email, password } = req.body;
+  const { email, password } = req.body || {};
 
-  if (!email || !password) {
-    console.log("Login Failed: Missing required fields");
+  if (!email?.trim() || !password) {
     return res
       .status(400)
       .json(
@@ -85,36 +108,29 @@ const loginUser = async (req, res) => {
       );
   }
 
+  const normalizedEmail = email.trim().toLowerCase();
+
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizedEmail });
 
     if (!user) {
-      console.log("Login Failed: User not found");
       return res.status(404).json(new ApiError(404, "User not found."));
     }
 
     const isPasswordCorrect = await user.comparePassword(password);
 
     if (!isPasswordCorrect) {
-      console.log("Login Failed: Invalid credentials");
       return res.status(406).json(new ApiError(406, "Invalid credentials."));
     }
 
     const jwtToken = jwt.sign(
       { id: user.id },
-      process.env.JWT_SECRET_KEY,
-      { expiresIn: process.env.JWT_SECRET_EXPIRES_IN } // Add token expiration for better security
+      getJwtSecret(),
+      { expiresIn: process.env.JWT_SECRET_EXPIRES_IN || "1d" }
     );
 
-    const cookieOptions = {
-      httpOnly: true,
-      expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // Set cookie to expire in 1 day
-      sameSite: process.env.NODE_ENV == "Dev" ? "lax" : "none", // Set SameSite attribute for better security
-      secure: process.env.NODE_ENV == "Dev" ? false : true, // Set Secure attribute for better security
-    };
-    
+    const cookieOptions = getCookieOptions(req);
 
-    console.log("Login Successful");
     return res
       .cookie("token", jwtToken, cookieOptions)
       .status(200)
@@ -132,7 +148,6 @@ const loginUser = async (req, res) => {
         )
       );
   } catch (err) {
-    console.log("Login Failed: Server error");
     console.error("Error during login:", err);
     return res
       .status(500)
@@ -141,9 +156,8 @@ const loginUser = async (req, res) => {
 };
 
 const logoutUser = (req, res) => {
-  console.log("Logged out");
   return res
-    .clearCookie("token")
+    .clearCookie("token", getCookieOptions(req, { forClear: true }))
     .status(200)
     .json(new ApiResponse(200, null, "User logged out successfully."));
 };

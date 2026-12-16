@@ -38,7 +38,7 @@ module.exports = {
       },
     },
     {
-      files: ['*.config.js', 'vite.config.js', 'tailwind.config.js'],
+      files: ['*.config.js', 'vite.config.js', 'tailwind.config.js', 'tests/*.js'],
       env: { node: true },
     },
   ],

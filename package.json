@@ -1,0 +1,19 @@
+{
+  "name": "placzi-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Placzi AI Resume Builder - Full-Stack Workspace",
+  "scripts": {
+    "install:backend": "npm --prefix Backend install",
+    "install:frontend": "npm --prefix Frontend install",
+    "install:all": "npm run install:backend && npm run install:frontend",
+    "dev:backend": "npm --prefix Backend run dev",
+    "dev:frontend": "npm --prefix Frontend run dev",
+    "dev": "node scripts/dev.mjs",
+    "build": "npm --prefix Frontend run build",
+    "start": "npm --prefix Backend run start",
+    "lint": "npm --prefix Backend run lint && npm --prefix Frontend run lint",
+    "test": "npm --prefix Backend run test && npm --prefix Frontend run test",
+    "ci": "npm run lint && npm run test && npm run build"
+  }
+}
