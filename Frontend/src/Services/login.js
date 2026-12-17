@@ -2,7 +2,7 @@ import { apiClient, formatApiError } from "./apiClient";
 
 const startUser = async () => {
   try {
-    const response = await apiClient.get("users/");
+    const response = await apiClient.get("users");
     return response.data;
   } catch (error) {
     throw new Error(formatApiError(error));
