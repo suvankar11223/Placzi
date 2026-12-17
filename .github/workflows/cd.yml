@@ -93,6 +93,7 @@ jobs:
   deploy:
     name: Deploy Application
     needs: publish-container
+    if: needs.publish-container.result == 'success'
     runs-on: ubuntu-latest
     environment:
       name: ${{ inputs.environment || (startsWith(github.ref, 'refs/tags/v') && 'production' || 'staging') }}
