@@ -118,6 +118,31 @@ describe("Placzi Backend API", () => {
     }
   });
 
+  test("CORS allows Vercel deployment origins and preflight private-network requests", async () => {
+    const preflight = await fetch(`${baseUrl}/api/users/login`, {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://placzi.vercel.app",
+        "Access-Control-Request-Method": "POST",
+        "Access-Control-Request-Headers": "Content-Type",
+        "Access-Control-Request-Private-Network": "true",
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(
+      preflight.headers.get("access-control-allow-origin"),
+      "https://placzi.vercel.app"
+    );
+    assert.equal(
+      preflight.headers.get("access-control-allow-credentials"),
+      "true"
+    );
+    assert.equal(
+      preflight.headers.get("access-control-allow-private-network"),
+      "true"
+    );
+  });
+
   test("User model hashes password only when modified", async () => {
     const user = new User({
       fullName: "Test User",

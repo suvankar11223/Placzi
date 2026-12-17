@@ -9,7 +9,29 @@ export const apiClient = axios.create({
   withCredentials: true,
 });
 
+apiClient.interceptors.response.use(
+  (response) => {
+    const contentType = response?.headers?.["content-type"] || "";
+    if (
+      typeof response?.data === "string" &&
+      (contentType.includes("text/html") ||
+        response.data.trimStart().toLowerCase().startsWith("<!doctype html"))
+    ) {
+      const err = new Error(
+        "Backend API returned HTML instead of JSON. Please deploy the Backend service and set VITE_APP_URL to its URL."
+      );
+      err.isHtmlResponse = true;
+      return Promise.reject(err);
+    }
+    return response;
+  },
+  (error) => Promise.reject(error)
+);
+
 export const formatApiError = (error) => {
+  if (error?.isHtmlResponse) {
+    return error.message;
+  }
   if (error?.response?.data?.message) {
     return error.response.data.message;
   }

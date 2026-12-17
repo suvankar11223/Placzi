@@ -2,7 +2,6 @@ import { ApiError } from "../utils/ApiError.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 import Resume from "../models/resume.model.js";
 import mongoose from "mongoose";
-import { pipeline } from "@xenova/transformers";
 import { AIChatSession } from "../utils/aiService.js";
 
 const isResumeOwner = (resume, user) =>
@@ -246,21 +245,33 @@ const matchATS = async (req, res) => {
       resumeText += `${proj.name}: ${proj.description}\n`;
     });
 
-    // Load the sentence transformer model
-    const extractor = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
+    let matchPercentage;
+    try {
+      const { pipeline } = await import("@xenova/transformers");
+      const extractor = await pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2");
+      const resumeEmbedding = await extractor(resumeText, { pooling: "mean", normalize: true });
+      const jdEmbedding = await extractor(jobDescription, { pooling: "mean", normalize: true });
 
-    // Generate embeddings
-    const resumeEmbedding = await extractor(resumeText, { pooling: "mean", normalize: true });
-    const jdEmbedding = await extractor(jobDescription, { pooling: "mean", normalize: true });
-
-    // Calculate cosine similarity
-    const dotProduct = resumeEmbedding.data.reduce((sum, val, i) => sum + val * jdEmbedding.data[i], 0);
-    const magnitudeResume = Math.sqrt(resumeEmbedding.data.reduce((sum, val) => sum + val * val, 0));
-    const magnitudeJD = Math.sqrt(jdEmbedding.data.reduce((sum, val) => sum + val * val, 0));
-    const cosineSimilarity = dotProduct / (magnitudeResume * magnitudeJD);
-
-    // Convert to percentage
-    const matchPercentage = Math.round(cosineSimilarity * 100);
+      const dotProduct = resumeEmbedding.data.reduce((sum, val, i) => sum + val * jdEmbedding.data[i], 0);
+      const magnitudeResume = Math.sqrt(resumeEmbedding.data.reduce((sum, val) => sum + val * val, 0));
+      const magnitudeJD = Math.sqrt(jdEmbedding.data.reduce((sum, val) => sum + val * val, 0));
+      const cosineSimilarity = dotProduct / (magnitudeResume * magnitudeJD);
+      matchPercentage = Math.round(cosineSimilarity * 100);
+    } catch (modelErr) {
+      // Fallback token overlap similarity for environments without native onnxruntime
+      const tokenize = (text) =>
+        new Set(
+          String(text || "")
+            .toLowerCase()
+            .replace(/[^a-z0-9+#.\s]/g, " ")
+            .split(/\s+/)
+            .filter((t) => t.length > 2)
+        );
+      const resumeTokens = tokenize(resumeText);
+      const jdTokens = tokenize(jobDescription);
+      const overlap = [...jdTokens].filter((t) => resumeTokens.has(t)).length;
+      matchPercentage = jdTokens.size > 0 ? Math.min(100, Math.round((overlap / jdTokens.size) * 100)) : 0;
+    }
 
     // Update resume with ATS results
     await Resume.findByIdAndUpdate(resumeId, {

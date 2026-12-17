@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const dirs = ["src", "tests"];
+const dirs = ["src", "tests", "api"];
 const files = [];
 
 const walk = (dir) => {

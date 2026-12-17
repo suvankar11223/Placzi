@@ -28,7 +28,7 @@ services:
       MONGODB_URI: ${MONGODB_URI:-mongodb://mongodb:27017/placzi}
       JWT_SECRET_KEY: ${JWT_SECRET_KEY:-placzi-docker-secret-change-in-production}
       JWT_SECRET_EXPIRES_IN: ${JWT_SECRET_EXPIRES_IN:-1d}
-      ALLOWED_SITE: ${ALLOWED_SITE:-http://localhost:5001,http://localhost:5173}
+      ALLOWED_SITE: ${ALLOWED_SITE:-http://localhost:5001,http://localhost:5173,https://placzi.vercel.app,https://placzi-s1si.vercel.app}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
     depends_on:
       mongodb:
