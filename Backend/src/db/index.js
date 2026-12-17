@@ -1,7 +1,24 @@
+import dns from "node:dns";
 import mongoose from "mongoose";
 import { ApiError } from "../utils/ApiError.js";
 
 let cachedConnectionPromise = null;
+
+const connectWithFallbackDns = async (mongoUri) => {
+  try {
+    return await mongoose.connect(mongoUri);
+  } catch (err) {
+    // Some Windows/local DNS resolvers reject SRV lookups required by mongodb+srv://
+    if (
+      mongoUri.startsWith("mongodb+srv://") &&
+      (err?.message?.includes("querySrv") || err?.code === "ECONNREFUSED")
+    ) {
+      dns.setServers(["8.8.8.8", "1.1.1.1"]);
+      return await mongoose.connect(mongoUri);
+    }
+    throw err;
+  }
+};
 
 const connectDB = async () => {
   if (mongoose.connection.readyState === 1) {
@@ -17,8 +34,7 @@ const connectDB = async () => {
   }
 
   if (!cachedConnectionPromise) {
-    cachedConnectionPromise = mongoose
-      .connect(mongoUri)
+    cachedConnectionPromise = connectWithFallbackDns(mongoUri)
       .then((conn) => {
         console.log(`MongoDB Connected: ${conn.connection.host}`);
         return conn;

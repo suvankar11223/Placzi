@@ -2,6 +2,7 @@
   "name": "placzi-fullstack",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Placzi AI Resume Builder - Full-Stack Workspace",
   "scripts": {
     "install:backend": "npm --prefix Backend install",
