@@ -79,12 +79,12 @@ const corsOptions = {
 app.options("*", cors(corsOptions));
 app.use(cors(corsOptions));
 
-// Ensure MongoDB connection when running inside serverless environments (e.g., Vercel)
+// Ensure MongoDB connection on demand for /api routes when not yet connected
 app.use("/api", async (req, res, next) => {
   if (req.path === "/health" || mongoose.connection.readyState === 1) {
     return next();
   }
-  if (process.env.VERCEL && process.env.MONGODB_URI) {
+  if (process.env.MONGODB_URI && process.env.NODE_ENV !== "test") {
     try {
       await connectDB();
       return next();

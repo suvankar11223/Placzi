@@ -54,6 +54,7 @@ describe("Placzi Backend API", () => {
   let baseUrl;
 
   test("setup test HTTP server", async () => {
+    process.env.NODE_ENV = "test";
     const started = await startTestServer();
     server = started.server;
     baseUrl = started.baseUrl;

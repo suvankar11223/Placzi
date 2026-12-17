@@ -6,13 +6,10 @@ import { connectDB } from "./db/index.js";
 
 const PORT = Number(process.env.PORT) || 5001;
 
-connectDB()
-  .then(() => {
-    app.listen(PORT, () => {
-      console.log(`Server is running on http://localhost:${PORT}`);
-    });
-  })
-  .catch((err) => {
-    console.error("Failed to start server:", err.message);
-    process.exit(1);
-  });
+app.listen(PORT, () => {
+  console.log(`Server is running on http://localhost:${PORT}`);
+});
+
+connectDB().catch((err) => {
+  console.error("Initial MongoDB connection failed (server staying up):", err.message);
+});
